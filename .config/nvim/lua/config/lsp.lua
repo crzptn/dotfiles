@@ -92,11 +92,11 @@ local servers = {
 			".git",
 		},
 	},
-	rust_analyzer = {
-		cmd = { "rust-analyzer" },
-		filetypes = { "rust" },
-		root_markers = { "Cargo.toml", ".git" },
-	},
+	-- rust_analyzer = {
+	-- 	cmd = { "rust-analyzer" },
+	-- 	filetypes = { "rust" },
+	-- 	root_markers = { "Cargo.toml", ".git" },
+	-- },
 	gopls = {
 		cmd = { "gopls" },
 		filetypes = { "go", "gomod", "gowork", "gotmpl" },

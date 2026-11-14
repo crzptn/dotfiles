@@ -1,0 +1,321 @@
+
+#!/usr/bin/env bash
+
+# screen-record: dmenu + FFmpeg recorder for dwm/X11
+
+set -euo pipefail
+
+OUTPUT_DIR="$HOME/Videos/Recordings"
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/screen-record-$UID"
+PID_FILE="$STATE_DIR/pid"
+OUTPUT_FILE="$STATE_DIR/output"
+LOG_FILE="$STATE_DIR/ffmpeg.log"
+
+mkdir -p "$OUTPUT_DIR" "$STATE_DIR"
+
+menu() {
+    dmenu -i -l 10 -p "$1"
+}
+
+notify() {
+    command -v notify-send >/dev/null 2>&1 &&
+        notify-send "Screen Recorder" "$1" || true
+}
+
+error() {
+    notify "$1"
+    printf 'screen-record: %s\n' "$1" >&2
+    exit 1
+}
+
+# Check whether the saved PID is our FFmpeg process.
+recording_active() {
+    [[ -s "$PID_FILE" && -s "$OUTPUT_FILE" ]] || return 1
+
+    local pid output comm cmdline state
+    pid="$(cat "$PID_FILE")"
+    output="$(cat "$OUTPUT_FILE")"
+
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+    [[ -d "/proc/$pid" ]] || return 1
+
+    comm="$(cat "/proc/$pid/comm" 2>/dev/null)" || return 1
+    [[ "$comm" == "ffmpeg" ]] || return 1
+
+    state="$(ps -o stat= -p "$pid" 2>/dev/null)" || return 1
+    [[ "$state" != Z* ]] || return 1
+
+    cmdline="$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null)" ||
+        return 1
+
+    grep -Fxq -- "$output" <<< "$cmdline"
+}
+
+cleanup_state() {
+    rm -f "$PID_FILE" "$OUTPUT_FILE"
+}
+
+# ---------------------------------------------------------
+# STOP RECORDING
+# ---------------------------------------------------------
+
+stop_recording() {
+    local pid output
+
+    pid="$(cat "$PID_FILE")"
+    output="$(cat "$OUTPUT_FILE")"
+
+    # SIGTERM lets FFmpeg finalize the MKV container.
+    kill -TERM "$pid" 2>/dev/null ||
+        error "Could not stop FFmpeg."
+
+    notify "Stopping recording and saving file..."
+
+    # Wait for FFmpeg to finish writing.
+    local i state
+    for ((i = 0; i < 100; i++)); do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            break
+        fi
+
+        state="$(ps -o stat= -p "$pid" 2>/dev/null || true)"
+        [[ -z "$state" || "$state" == Z* ]] && break
+
+        sleep 0.1
+    done
+
+    # Don't claim success if FFmpeg is still running.
+    if recording_active; then
+        notify "FFmpeg is still finalizing. Try stopping again."
+        exit 1
+    fi
+
+    cleanup_state
+
+    # Verify that the output contains a readable video.
+    if [[ -s "$output" ]] &&
+       ffprobe -v error \
+           -select_streams v:0 \
+           -show_entries stream=codec_name \
+           -of csv=p=0 "$output" 2>/dev/null |
+           grep -q .; then
+
+        notify "Recording saved: $(basename "$output")"
+        printf 'Saved: %s\n' "$output"
+    else
+        notify "Recording not verified. Check FFmpeg log."
+        printf 'Check: %s\nLog: %s\n' "$output" "$LOG_FILE" >&2
+        exit 1
+    fi
+}
+
+# ---------------------------------------------------------
+# MAIN MENU
+# ---------------------------------------------------------
+
+if recording_active; then
+
+    choice="$(
+        printf '%s\n' \
+            "Stop and save recording" \
+            "Keep recording" |
+            menu "Screen recording ACTIVE:"
+    )" || exit 0
+
+    case "$choice" in
+        "Stop and save recording")
+            stop_recording
+            ;;
+        *)
+            exit 0
+            ;;
+    esac
+
+    exit 0
+fi
+
+# Remove stale state from an old recording.
+cleanup_state
+
+choice="$(
+    printf '%s\n' \
+        "Start recording" \
+        "Cancel" |
+        menu "Screen recorder:"
+)" || exit 0
+
+[[ "$choice" == "Start recording" ]] || exit 0
+
+# ---------------------------------------------------------
+# DEPENDENCIES
+# ---------------------------------------------------------
+
+for cmd in ffmpeg ffprobe pactl setsid; do
+    command -v "$cmd" >/dev/null 2>&1 ||
+        error "Missing dependency: $cmd"
+done
+
+[[ -n "${DISPLAY:-}" ]] ||
+    error "X11 DISPLAY is not set."
+
+# ---------------------------------------------------------
+# AUDIO MODE
+# ---------------------------------------------------------
+
+audio="$(
+    printf '%s\n' \
+        "Desktop audio only" \
+        "Microphone only" \
+        "Desktop + microphone" \
+        "No audio" |
+        menu "Audio:"
+)" || exit 0
+
+[[ -n "$audio" ]] || exit 0
+
+# ---------------------------------------------------------
+# FRAME RATE
+# ---------------------------------------------------------
+
+fps_choice="$(
+    printf '%s\n' \
+        "30 FPS" \
+        "60 FPS" |
+        menu "Frame rate:"
+)" || exit 0
+
+case "$fps_choice" in
+    "30 FPS") FPS=30 ;;
+    "60 FPS") FPS=60 ;;
+    *) exit 0 ;;
+esac
+
+# ---------------------------------------------------------
+# OUTPUT
+# ---------------------------------------------------------
+
+timestamp="$(date +%Y-%m-%d_%H-%M-%S-%N)"
+output="$OUTPUT_DIR/recording-${timestamp}-${FPS}fps.mkv"
+
+# ---------------------------------------------------------
+# VIDEO INPUT
+# ---------------------------------------------------------
+
+args=(
+    -hide_banner
+    -nostdin
+    -loglevel info
+
+    -thread_queue_size 1024
+    -f x11grab
+    -framerate "$FPS"
+    -select_region 1
+    -draw_mouse 1
+    -i "$DISPLAY"
+)
+
+# ---------------------------------------------------------
+# AUDIO INPUTS
+# ---------------------------------------------------------
+
+case "$audio" in
+
+    "Desktop audio only")
+        sink="$(pactl get-default-sink)"
+        source="${sink}.monitor"
+
+        args+=(
+            -thread_queue_size 1024
+            -f pulse
+            -i "$source"
+
+            -map 0:v
+            -map 1:a
+        )
+        ;;
+
+    "Microphone only")
+        source="$(pactl get-default-source)"
+
+        args+=(
+            -thread_queue_size 1024
+            -f pulse
+            -i "$source"
+
+            -map 0:v
+            -map 1:a
+        )
+        ;;
+
+    "Desktop + microphone")
+        sink="$(pactl get-default-sink)"
+        desktop="${sink}.monitor"
+        mic="$(pactl get-default-source)"
+
+        args+=(
+            -thread_queue_size 1024
+            -f pulse
+            -i "$desktop"
+
+            -thread_queue_size 1024
+            -f pulse
+            -i "$mic"
+
+            -filter_complex
+            "[1:a][2:a]amix=inputs=2:duration=longest:normalize=1[a]"
+
+            -map 0:v
+            -map "[a]"
+        )
+        ;;
+
+    "No audio")
+        args+=(
+            -map 0:v
+            -an
+        )
+        ;;
+esac
+
+# ---------------------------------------------------------
+# ENCODING
+# ---------------------------------------------------------
+
+args+=(
+    -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2"
+
+    -c:v libx264
+    -preset veryfast
+    -crf 18
+    -pix_fmt yuv420p
+)
+
+if [[ "$audio" != "No audio" ]]; then
+    args+=(
+        -c:a aac
+        -b:a 192k
+        -ar 48000
+        -ac 2
+    )
+fi
+
+args+=(
+    -y
+    "$output"
+)
+
+# ---------------------------------------------------------
+# START RECORDING
+# ---------------------------------------------------------
+
+# Run FFmpeg outside the dmenu command's terminal session.
+setsid ffmpeg "${args[@]}" \
+    >"$LOG_FILE" 2>&1 < /dev/null &
+
+pid=$!
+
+printf '%s\n' "$pid" > "$PID_FILE"
+printf '%s\n' "$output" > "$OUTPUT_FILE"
+
+notify "Select a region to record at ${FPS} FPS."
+printf 'Recording process: %s\nOutput: %s\n' "$pid" "$output"
