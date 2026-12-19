@@ -1,28 +1,39 @@
 #!/usr/bin/sh
 
-# Editor
+# Default editor
 export EDITOR="nvim"
 
-# XDG / session info
+# XDG session
 export XDG_CURRENT_DESKTOP=dwm
 export XDG_SESSION_DESKTOP=dwm
 export XDG_SESSION_TYPE=x11
+
+# GTK portal integration
 export GTK_USE_PORTAL=1
 
-# Background
-feh --bg-scale "$HOME/Pictures/BG.jpg" &
+# Synchronize D-Bus and systemd environments
+dbus-update-activation-environment --systemd \
+    DISPLAY \
+    XAUTHORITY \
+    XDG_CURRENT_DESKTOP \
+    XDG_SESSION_DESKTOP \
+    XDG_SESSION_TYPE \
+    GTK_USE_PORTAL
 
-# Sync environment to systemd user session
-systemctl --user import-environment DISPLAY XDG_CURRENT_DESKTOP
-[ -n "$XAUTHORITY" ] && systemctl --user import-environment XAUTHORITY
-[ -n "$DISPLAY" ] && systemctl --user import-environment DISPLAY
+# Start graphical session
+systemctl --user start dwm-session.target || exit 1
 
-# Restart portal so it sees DISPLAY
-systemctl --user restart xdg-desktop-portal
+# Clean up graphical session on exit
+trap 'systemctl --user stop dwm-session.target graphical-session.target' EXIT
 
+# Wallpaper
+feh --bg-scale "$HOME/Pictures/vibrant-landscape-3840x2160-17436.jpg" &
+
+# Status bar
 dwmblocks &
 
-lxpolkit &
-#/usr/bin/opensnitch-ui &
-# Start dwm
+# Polkit authentication agent
+/usr/libexec/lxqt-policykit-agent &
+
+# Start window manager
 exec dwm

@@ -2,16 +2,16 @@
 #include <X11/XF86keysym.h>
 
 /* appearance */
-static const unsigned int borderpx  = 3;        /* border pixel of windows */
-static const unsigned int snap      = 32;       /* snap pixel */
-static const unsigned int gappih    = 10;       /* horiz inner gap between windows */
-static const unsigned int gappiv    = 10;       /* vert inner gap between windows */
-static const unsigned int gappoh    = 10;       /* horiz outer gap between windows and screen edge */
-static const unsigned int gappov    = 10;       /* vert outer gap between windows and screen edge */
-static const int smartgaps          = 0;        /* 1 means no outer gap when there is only one window */
-static const int showbar            = 1;        /* 0 means no bar */
-static const int topbar             = 1;        /* 0 means bottom bar */
-static const char *fonts[] = { "JetBrainsMono Nerd Font:size=10" };
+static const unsigned int borderpx  = 3;        
+static const unsigned int snap      = 32;       
+static const unsigned int gappih    = 10;       
+static const unsigned int gappiv    = 10;       
+static const unsigned int gappoh    = 10;       
+static const unsigned int gappov    = 10;       
+static const int smartgaps          = 0;        
+static const int showbar            = 1;        
+static const int topbar             = 1;        
+static const char *fonts[] = {"JetBrainsMono Nerd Font Mono:size=10" };
 static const char dmenufont[]       = "monospace:size=10";
 static const char col_gray1[]       = "#222222";
 static const char col_gray2[]       = "#444444";
@@ -26,7 +26,6 @@ static const char *colors[][3]      = {
 	[SchemeSel]  = { col_gray4, col_cyan,  col_cyan  },
 };
 
-/* tagging */
 static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
 static const Rule rules[] = {
@@ -39,21 +38,19 @@ static const Rule rules[] = {
 	{ "Firefox",  NULL,       NULL,       1 << 8,       0,           -1 },
 };
 
-/* layout(s) */
-static const float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
-static const int nmaster     = 1;    /* number of clients in master area */
-static const int resizehints = 1;    /* 1 means respect size hints in tiled resizals */
-static const int lockfullscreen = 1; /* 1 will force focus on the fullscreen window */
-static const int refreshrate = 120;  /* refresh rate (per second) for client move/resize */
+static const float mfact     = 0.55; 
+static const int nmaster     = 1;    
+static const int resizehints = 1;    
+static const int lockfullscreen = 1; 
+static const int refreshrate = 120;  
 
 static const Layout layouts[] = {
 	/* symbol     arrange function */
-	{ "[]=",      tile },    /* first entry is default */
-	{ "><>",      NULL },    /* no layout function means floating behavior */
+	{ "[]=",      tile },    
+	{ "><>",      NULL },    
 	{ "[M]",      monocle },
 };
 
-/* key definitions */
 #define MODKEY Mod1Mask
 #define TAGKEYS(KEY,TAG) \
 	{ MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
@@ -65,28 +62,25 @@ static const Layout layouts[] = {
 #define SHCMD(cmd) { .v = (const char*[]){ "/bin/sh", "-c", cmd, NULL } }
 
 /* commands */
-static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
+static char dmenumon[2] = "0"; 
 static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
 static const char *termcmd[]  = { "st", NULL };
 static const char *kittycmd[] = { "kitty", NULL};
-static const char *bravecmd[] = { "brave-browser", NULL};
-static const char *filecmd[] = {"nautilus",NULL};
+static const char *browsercmd[] = { "/bin/mullvad-browser", NULL};
 static const char *alsacmd[] = { "kitty", "-e", "alsamixer", NULL };
 static const char *scrotcmd[] = { "scrot", "-s", NULL };
+static const char *filecmd[] = {"thunar", NULL} ;
 // static const char *signalcmd[] = {"flatpak" ,"run","org.signal.Signal", NULL};
 static const char *spotifycmd[] = {"flatpak" ,"run","com.spotify.Client", NULL};
 
-/* volume  commands*/
 static const char *upvol[]   = { "/usr/bin/pactl", "set-sink-volume", "0", "+5%",     NULL };
 static const char *downvol[] = { "/usr/bin/pactl", "set-sink-volume", "0", "-5%",     NULL };
 static const char *mutevol[] = { "/usr/bin/pactl", "set-sink-mute",   "0", "toggle",  NULL };
 
-/* brightness */
 static const char *upbacklight[] = {"/usr/bin/brightnessctl", "set", "+10%", NULL};
 static const char *downbacklight[] = {"/usr/bin/brightnessctl", "set", "10%-", NULL};
 
 
-/* mic input commands */
 static const char *upmic[]   = { "/usr/bin/pactl", "set-source-volume", "@DEFAULT_SOURCE@", "+5%", NULL };
 static const char *downmic[] = { "/usr/bin/pactl", "set-source-volume", "@DEFAULT_SOURCE@", "-5%", NULL };
 static const char *mutemic[] = { "/usr/bin/pactl", "set-source-mute",   "@DEFAULT_SOURCE@", "toggle", NULL };
@@ -96,11 +90,11 @@ static const Key keys[] = {
 	{ MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
 	{ MODKEY|ShiftMask,             XK_Return, spawn,          {.v = kittycmd} },
   { MODKEY|ControlMask,           XK_t,      spawn,          {.v = termcmd } },
-  { MODKEY|ControlMask,           XK_b,      spawn,          {.v = bravecmd } },
+  { MODKEY|ControlMask,           XK_b,      spawn,          {.v = browsercmd } },
   { MODKEY|ControlMask,           XK_f,      spawn,          {.v = filecmd } },
   { MODKEY|ControlMask,           XK_v,      spawn,          {.v = alsacmd } },
   { MODKEY|ControlMask,           XK_s,      spawn,          {.v = spotifycmd } },
-  { MODKEY|ControlMask,           XK_p,      spawn,          {.v = scrotcmd } },
+  // { MODKEY|ControlMask,           XK_p,      spawn,          {.v = scrotcmd } },
   { 0,                      		  XK_F5,     spawn, 				 {.v = downbacklight } },
   { 0,                      		  XK_F6,     spawn, 				 {.v = upbacklight } },
   { 0,                      		  XK_F1,     spawn, 				 {.v = mutevol } },
@@ -160,11 +154,10 @@ static const Key keys[] = {
 	TAGKEYS(                        XK_8,                      7)
 	TAGKEYS(                        XK_9,                      8)
 	{ MODKEY| ShiftMask,             XK_q,      quit,           {0} },
-  { 0, XK_Print, spawn, SHCMD("scrot -s ~/Pictures/Screenshots/screenshot-%Y%m%d-%H%M%S.png") },
+{ 0, XK_Print, spawn, SHCMD("mkdir -p \"$HOME/Pictures/Screenshots\" && scrot -s \"$HOME/Pictures/Screenshots/screenshot-%Y%m%d-%H%M%S.png\"") },
+//  { 0, XK_Print, spawn, SHCMD("scrot -s ~/Pictures/Screenshots/screenshot-%Y%m%d-%H%M%S.png") },
 };
 
-/* button definitions */
-/* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
 static const Button buttons[] = {
 	/* click                event mask      button          function        argument */
 	{ ClkLtSymbol,          0,              Button1,        setlayout,      {0} },

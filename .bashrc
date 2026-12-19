@@ -81,8 +81,6 @@ export PATH="$HOME/dotfiles/dmenu/scripts:$PATH"
 
 # keys
 
-# opencode
-export PATH=/home/xn/.opencode/bin:$PATH
 
 # codex
 export PATH="$HOME/bin/cdx/bin:$PATH"
@@ -90,19 +88,21 @@ export PATH="$HOME/bin/cdx/bin:$PATH"
 #dmenu scripts
 export PATH="$HOME/.dmenu/scripts/:$PATH"
 
+export PATH="$HOME/bin/Telegram/:$PATH"
+
 
 # android
-export ANDROID_HOME=$HOME/android 
-export ANDROID_AVD_HOME=$HOME/.android/avd 
-export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin 
-export PATH=$PATH:$ANDROID_HOME/platform-tools 
-export PATH=$PATH:$ANDROID_HOME/emulator
-export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
-export _JAVA_AWT_WM_NONREPARENTING=1
-export NVM_DIR="$HOME/.config/nvm"
-
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+# export ANDROID_HOME=$HOME/android 
+# export ANDROID_AVD_HOME=$HOME/.android/avd 
+# export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin 
+# export PATH=$PATH:$ANDROID_HOME/platform-tools 
+# export PATH=$PATH:$ANDROID_HOME/emulator
+# export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
+# export _JAVA_AWT_WM_NONREPARENTING=1
+# export NVM_DIR="$HOME/.config/nvm"
+#
+# [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+# [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 export LIBVIRT_DEFAULT_URI="qemu:///system"
 

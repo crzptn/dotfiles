@@ -1,0 +1,4 @@
+set notification-bg "#1e1e1e"
+set notification-fg "#dddddd"
+set recolor true
+set statusbar-basename true
