@@ -11,7 +11,7 @@ static const unsigned int gappov    = 10;
 static const int smartgaps          = 0;        
 static const int showbar            = 1;        
 static const int topbar             = 1;        
-static const char *fonts[] = {"JetBrainsMono Nerd Font Mono:size=10" };
+static const char *fonts[] = {"JetBrainsMono Nerd Font:size=10" };
 static const char dmenufont[]       = "monospace:size=10";
 static const char col_gray1[]       = "#222222";
 static const char col_gray2[]       = "#444444";
